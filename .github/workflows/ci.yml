@@ -1,0 +1,65 @@
+name: quant-docs CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quant-docs-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  license-ee-firewall:
+    name: QuantOS Reusable License / EE Firewall
+    uses: quantrinitylab/quant-platform/.github/workflows/reusable-quant-ci.yml@93ca0b49ba09013b070c06d13e6bb9a41b1f5d1f
+    permissions:
+      contents: read
+    with:
+      repo_name: quant-docs
+      working-directory: .
+      node-version: "24"
+      run-typecheck: false
+      run-tests: false
+      run-build: false
+
+  docs-sync-and-firewall:
+    name: Docs Sync Tests & Local License/EE Firewall
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout quant-docs
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+
+      - name: Enforce QuantDocs License Firewall (AFFiNE / BlockNote xl-* / AGPL / GPL / EE)
+        run: node scripts/license-firewall.mjs
+
+      - name: Verify REPO_MANIFEST.json schema and unique ports
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const m = JSON.parse(fs.readFileSync("REPO_MANIFEST.json", "utf8"));
+            for (const key of ["schemaVersion", "name", "wave", "domains", "ports", "databases", "natsPrefix", "upstreams"]) {
+              if (!(key in m)) throw new Error(`REPO_MANIFEST.json missing required key: ${key}`);
+            }
+            const seen = new Set();
+            for (const [svc, port] of Object.entries(m.ports)) {
+              if (!Number.isInteger(port) || port <= 0 || port > 65535) throw new Error(`Invalid port for ${svc}: ${port}`);
+              if (seen.has(port)) throw new Error(`Duplicate port ${port} inside ${m.name}`);
+              seen.add(port);
+            }
+            console.log(`Manifest verified: ${m.name} (${m.wave}) with ${seen.size} unique port(s).`);
+          '
+
+      - name: Run docs-sync Acceptance Suite
+        run: node --test services/docs-sync/tests/docs-sync.test.mjs

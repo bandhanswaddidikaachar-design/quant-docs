@@ -1,0 +1,16 @@
+{
+  "name": "@quant-os/quant-docs",
+  "version": "0.1.0",
+  "description": "QuantDocs — Docs, Sheets, Slides, Notes & Board on strictly permissive engines (Tiptap/Yjs MIT, Univer Apache-2.0, Excalidraw MIT, ArtCraft Apache-2.0)",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node services/docs-sync/src/index.mjs",
+    "test": "node --test services/docs-sync/tests/docs-sync.test.mjs",
+    "firewall": "node scripts/license-firewall.mjs"
+  }
+}

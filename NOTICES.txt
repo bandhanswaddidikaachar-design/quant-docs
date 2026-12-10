@@ -1,0 +1,45 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION — quant-docs
+==============================================================
+This repository adheres strictly to the QuantOS Permissive License Policy
+(ADR-023) and the ADR-031 standalone repository boundary.
+
+EXPLICIT BAN NOTICE:
+- toeverything/AFFiNE (Enterprise Edition backend), TypeCellOS/BlockNote xl-*
+  packages (GPL-3.0), tldraw (non-OSI commercial), @univerjs-pro/* (commercial),
+  storytold/artcraft-services (Fair-Source), LibreOffice (GPL-3.0), and any
+  AGPL/GPL/SSPL/BSL/RSAL/EE components are STRICTLY PROHIBITED and blocked by
+  CI license-firewall enforcement.
+
+All approved permissive upstream foundations (100% MIT / Apache-2.0):
+
+1. ueberdosis/tiptap
+   - License: MIT
+   - Role: Day-1 Docs & Notes rich-text editor foundation (PINNED-LIB)
+   - Upstream: https://github.com/ueberdosis/tiptap
+
+2. yjs/yjs
+   - License: MIT
+   - Role: Day-1 CRDT engine for Docs, Notes, Board awareness & delta sync (PINNED-LIB)
+   - Upstream: https://github.com/yjs/yjs
+
+3. dream-num/univer
+   - License: Apache-2.0 (core only; zero @univerjs-pro/* commercial plugins)
+   - Role: Day-1 Sheets & Slides production engine (PINNED-LIB)
+   - Upstream: https://github.com/dream-num/univer
+
+4. excalidraw/excalidraw
+   - License: MIT
+   - Role: Primary QuantBoard collaborative canvas engine (PINNED-LIB)
+   - Upstream: https://github.com/excalidraw/excalidraw
+
+5. mozilla/pdf.js
+   - License: Apache-2.0
+   - Role: Day-1 PDF viewer substrate prior to PdfCraft graduation (PINNED-LIB)
+   - Upstream: https://github.com/mozilla/pdf.js
+
+6. storytold/wordcraft, storytold/gridcraft, storytold/deckcraft, storytold/pdfcraft
+   - License: Apache-2.0 (all 4 crates)
+   - Role: Progressive Rust/WASM ArtCraft graduation engines (SOFT-FORK, feature-flagged
+     behind parity gates; zero upstream trademarks in QuantDocs UI; SIL OFL font
+     attributions preserved upon WASM binary inclusion)
+   - Upstream: https://github.com/storytold/wordcraft (and gridcraft, deckcraft, pdfcraft)

@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "quant-docs",
+  "wave": "W2",
+  "role": "QuantDocs — Collaborative Docs, Sheets, Slides, Notes & Board on Strictly Permissive Engines (Tiptap/Yjs MIT, Univer Apache-2.0, Excalidraw MIT, ArtCraft Rust/WASM Apache-2.0 progressive graduation)",
+  "standalone": true,
+  "defaultBranch": "main",
+  "license": "MIT",
+  "adr": [
+    "ADR-011",
+    "ADR-023",
+    "ADR-024",
+    "ADR-025",
+    "ADR-027",
+    "ADR-030",
+    "ADR-031"
+  ],
+  "domains": [
+    "docs.quantrinity.in"
+  ],
+  "ports": {
+    "web": 3014,
+    "docsSync": 4290
+  },
+  "databases": [
+    "quant_docs"
+  ],
+  "natsPrefix": "quant.docs",
+  "mcpEndpoint": "/mcp",
+  "boundaries": {
+    "identity": "quant-mail/QuantID OIDC PKCE",
+    "canonicalStorage": "quant-drive/QuantDrive node_id",
+    "inference": "https://ai.quantrinity.in/v1",
+    "consumerUiInsideQuantPlatform": false
+  },
+  "bannedEngines": [
+    "toeverything/AFFiNE",
+    "@blocknote/xl-*",
+    "tldraw/tldraw",
+    "@univerjs-pro/*",
+    "storytold/artcraft-services"
+  ],
+  "artcraftGraduation": {
+    "doc": {
+      "primary": "tiptap-yjs",
+      "graduationTarget": "storytold/wordcraft",
+      "license": "Apache-2.0",
+      "flag": "ARTCRAFT_WORDCRAFT_ENABLED",
+      "defaultEnabled": false
+    },
+    "sheet": {
+      "primary": "univer-core",
+      "graduationTarget": "storytold/gridcraft",
+      "license": "Apache-2.0",
+      "flag": "ARTCRAFT_GRIDCRAFT_ENABLED",
+      "defaultEnabled": false
+    },
+    "slide": {
+      "primary": "univer-slides",
+      "graduationTarget": "storytold/deckcraft",
+      "license": "Apache-2.0",
+      "flag": "ARTCRAFT_DECKCRAFT_ENABLED",
+      "defaultEnabled": false
+    },
+    "pdf": {
+      "primary": "pdf.js",
+      "graduationTarget": "storytold/pdfcraft",
+      "license": "Apache-2.0",
+      "flag": "ARTCRAFT_PDFCRAFT_ENABLED",
+      "defaultEnabled": false
+    }
+  },
+  "upstreams": [
+    {
+      "repo": "ueberdosis/tiptap",
+      "license": "MIT",
+      "pattern": "pinned-lib"
+    },
+    {
+      "repo": "yjs/yjs",
+      "license": "MIT",
+      "pattern": "pinned-lib"
+    },
+    {
+      "repo": "dream-num/univer",
+      "license": "Apache-2.0",
+      "pattern": "pinned-lib"
+    },
+    {
+      "repo": "excalidraw/excalidraw",
+      "license": "MIT",
+      "pattern": "pinned-lib"
+    },
+    {
+      "repo": "mozilla/pdf.js",
+      "license": "Apache-2.0",
+      "pattern": "pinned-lib"
+    },
+    {
+      "repo": "storytold/wordcraft",
+      "license": "Apache-2.0",
+      "pattern": "soft-fork"
+    },
+    {
+      "repo": "storytold/gridcraft",
+      "license": "Apache-2.0",
+      "pattern": "soft-fork"
+    },
+    {
+      "repo": "storytold/deckcraft",
+      "license": "Apache-2.0",
+      "pattern": "soft-fork"
+    },
+    {
+      "repo": "storytold/pdfcraft",
+      "license": "Apache-2.0",
+      "pattern": "soft-fork"
+    }
+  ]
+}

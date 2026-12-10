@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>QuantDocs — Collaborative Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="studio-shell">
+    <aside class="sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="8" y1="13" x2="16" y2="13"/>
+              <line x1="8" y1="17" x2="13" y2="17"/>
+            </svg>
+          </span>
+          <div class="brand-copy">
+            <strong>QuantDocs</strong>
+            <small id="drive-link-label">QuantDrive Linked</small>
+          </div>
+        </div>
+        <button class="icon-btn" id="theme-toggle" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="quick-create" aria-label="Create document">
+        <button class="create-btn" data-new-format="doc" type="button">+ Doc</button>
+        <button class="create-btn" data-new-format="sheet" type="button">+ Sheet</button>
+        <button class="create-btn" data-new-format="slide" type="button">+ Slide</button>
+        <button class="create-btn" data-new-format="note" type="button">+ Note</button>
+        <button class="create-btn" data-new-format="board" type="button">+ Board</button>
+      </div>
+
+      <div class="sidebar-section-label">WORKSPACE DOCUMENTS</div>
+      <nav class="doc-list" id="doc-list" aria-label="Documents"></nav>
+
+      <div class="sidebar-footer">
+        <div class="engine-badge" id="engine-badge">
+          <span class="dot-ok"></span>
+          <span id="engine-badge-text">Tiptap + Yjs · MIT</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="format-pill" id="active-format-pill">.qdoc</span>
+          <input class="doc-title-input" id="doc-title-input" type="text" value="Loading..." aria-label="Document title">
+          <span class="sync-pill" id="sync-pill" title="SQLite WAL + CRDT sequence">seq 0 · rev 1</span>
+        </div>
+
+        <nav class="modality-tabs" id="modality-tabs" aria-label="Document modalities">
+          <button class="mod-tab active" data-format="doc" type="button">Docs</button>
+          <button class="mod-tab" data-format="sheet" type="button">Sheets</button>
+          <button class="mod-tab" data-format="slide" type="button">Slides</button>
+          <button class="mod-tab" data-format="note" type="button">Notes</button>
+          <button class="mod-tab" data-format="board" type="button">Board</button>
+        </nav>
+
+        <div class="topbar-right">
+          <button class="cmd-trigger" id="cmd-trigger" type="button" title="Open Command Palette (Cmd+K)">
+            <span>Jump / Command</span>
+            <kbd>⌘K</kbd>
+          </button>
+
+          <button class="btn-subtle" id="compact-btn" type="button" title="Create immutable snapshot & compact WAL deltas">Snapshot</button>
+
+          <button class="quantid-btn" id="quantid-btn" type="button" title="QuantID Tenant & Identity Switcher">
+            <span class="avatar" id="quantid-avatar">A</span>
+            <span class="quantid-meta">
+              <strong id="quantid-user">alice</strong>
+              <small id="quantid-tenant">org_acme</small>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <div class="studio-body">
+        <main class="canvas-stage" id="canvas-stage">
+          <!-- 1. DOCS / NOTES SURFACE (Tiptap + Yjs MIT) -->
+          <section class="surface paper-surface" id="surface-doc" aria-label="Document editor">
+            <div class="surface-toolbar">
+              <button class="tool-btn" id="doc-add-heading" type="button">H2 Heading</button>
+              <button class="tool-btn" id="doc-add-para" type="button">+ Paragraph</button>
+              <button class="tool-btn" id="doc-add-check" type="button">+ Checklist</button>
+              <span class="toolbar-hint">Engine: <strong data-engine-label>tiptap-yjs (MIT)</strong> · Slash <code>/</code> &amp; <code>Cmd+K</code></span>
+            </div>
+            <div class="note-tags-bar" id="note-tags-bar" hidden>
+              <span class="tag-label">Tags:</span>
+              <div id="note-tags-list" class="tags-list"></div>
+              <button class="tool-btn" id="note-add-tag" type="button">+ Tag</button>
+            </div>
+            <div class="blocks-container" id="doc-blocks"></div>
+          </section>
+
+          <!-- 2. SHEETS SURFACE (Univer Apache-2.0) -->
+          <section class="surface sheet-surface" id="surface-sheet" hidden aria-label="Spreadsheet editor">
+            <div class="formula-bar">
+              <span class="cell-ref-badge" id="sheet-active-ref">A1</span>
+              <span class="fx-label">fx</span>
+              <input class="formula-input" id="sheet-formula-input" type="text" placeholder="Enter value or =SUM(B2:C2)">
+              <button class="tool-btn" id="sheet-apply-btn" type="button">Commit Cell</button>
+            </div>
+            <div class="sheet-grid-wrap">
+              <table class="sheet-grid" id="sheet-grid"></table>
+            </div>
+          </section>
+
+          <!-- 3. SLIDES SURFACE (Univer Slides Apache-2.0) -->
+          <section class="surface slides-surface" id="surface-slide" hidden aria-label="Slides editor">
+            <div class="slides-layout">
+              <aside class="slide-filmstrip">
+                <button class="tool-btn full-width" id="slide-add-btn" type="button">+ New Slide</button>
+                <div id="slide-thumbs" class="slide-thumbs"></div>
+              </aside>
+              <div class="slide-stage-wrap">
+                <div class="slide-card">
+                  <input class="slide-heading-input" id="slide-heading-input" type="text" placeholder="Slide heading">
+                  <textarea class="slide-body-input" id="slide-body-input" rows="5" placeholder="Slide key points..."></textarea>
+                </div>
+                <div class="speaker-notes">
+                  <label for="slide-notes-input">Speaker Notes</label>
+                  <textarea id="slide-notes-input" rows="2" placeholder="Presenter cues..."></textarea>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. BOARD SURFACE (Excalidraw + Yjs MIT) -->
+          <section class="surface board-surface" id="surface-board" hidden aria-label="QuantBoard canvas">
+            <div class="board-toolbar">
+              <button class="tool-btn active" data-board-tool="select" type="button">Select</button>
+              <button class="tool-btn" data-board-tool="rect" type="button">Rectangle</button>
+              <button class="tool-btn" data-board-tool="diamond" type="button">Diamond</button>
+              <button class="tool-btn" data-board-tool="sticky" type="button">Sticky Note</button>
+              <button class="tool-btn" data-board-tool="arrow" type="button">Connector</button>
+              <span class="toolbar-hint">Click canvas to place element · Drag to reposition · Excalidraw MIT</span>
+            </div>
+            <div class="board-canvas-wrap">
+              <svg id="board-svg" class="board-svg" viewBox="0 0 920 480" aria-label="Interactive whiteboard"></svg>
+            </div>
+          </section>
+        </main>
+
+        <aside class="inspector" aria-label="Document inspector">
+          <div class="inspector-tabs">
+            <button class="insp-tab active" data-insp="comments" type="button">Comments</button>
+            <button class="insp-tab" data-insp="versions" type="button">Versions</button>
+            <button class="insp-tab" data-insp="acl" type="button">ACL &amp; Engine</button>
+          </div>
+
+          <div class="inspector-pane" id="pane-comments">
+            <form class="comment-form" id="comment-form">
+              <input id="comment-input" type="text" placeholder="Add comment thread (@mention)...">
+              <button class="btn-primary" type="submit">Post</button>
+            </form>
+            <div id="comments-list" class="stack-list"></div>
+          </div>
+
+          <div class="inspector-pane" id="pane-versions" hidden>
+            <div class="pane-note">Immutable SHA-256 checkpoints &amp; non-destructive point-in-time restore.</div>
+            <div id="snapshots-list" class="stack-list"></div>
+          </div>
+
+          <div class="inspector-pane" id="pane-acl" hidden>
+            <div class="pane-section">
+              <h4>Per-Document ACL (Tenant-Isolated)</h4>
+              <form class="acl-form" id="acl-form">
+                <input id="acl-user-input" type="text" placeholder="user id (e.g. bob)">
+                <select id="acl-role-select" aria-label="ACL role">
+                  <option value="viewer">viewer</option>
+                  <option value="commenter">commenter</option>
+                  <option value="editor" selected>editor</option>
+                </select>
+                <button class="btn-primary" type="submit">Grant</button>
+              </form>
+              <div id="acl-list" class="stack-list"></div>
+            </div>
+            <div class="pane-section">
+              <h4>ArtCraft Rust/WASM Graduation</h4>
+              <div id="engine-matrix-list" class="stack-list"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cmd+K Command Palette -->
+  <dialog class="modal-dialog" id="cmd-dialog" aria-label="Command palette">
+    <div class="cmd-box">
+      <input id="cmd-input" class="cmd-input" type="text" autocomplete="off" placeholder="Type a command, document title, or modality (docs, sheets, slides, notes, board)...">
+      <div id="cmd-results" class="cmd-results"></div>
+    </div>
+  </dialog>
+
+  <!-- QuantID Switcher Modal -->
+  <dialog class="modal-dialog" id="quantid-dialog" aria-label="QuantID Switcher">
+    <form method="dialog" class="quantid-box" id="quantid-form">
+      <div class="modal-head">
+        <h3>QuantID Identity &amp; Tenant Switcher</h3>
+        <button class="icon-btn" id="quantid-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="pane-note">Switch active QuantID tenant &amp; user session to verify strict tenant isolation and per-document ACL enforcement.</p>
+      <label class="field-label">Tenant / Org (`org_id`)
+        <select id="switch-tenant">
+          <option value="org_acme">org_acme (Acme Sovereign)</option>
+          <option value="org_zenith">org_zenith (Zenith Labs)</option>
+        </select>
+      </label>
+      <label class="field-label">QuantID User
+        <select id="switch-user">
+          <option value="alice">alice (Owner)</option>
+          <option value="bob">bob (Collaborator)</option>
+          <option value="carol">carol (Reviewer)</option>
+        </select>
+      </label>
+      <div class="modal-actions">
+        <button class="btn-subtle" id="quantid-oidc-btn" type="button">OIDC PKCE Sign-In</button>
+        <button class="btn-primary" id="quantid-apply-btn" type="button">Apply Session</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>

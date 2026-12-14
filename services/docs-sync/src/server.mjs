@@ -32,7 +32,7 @@ function applyHeaders(res, isHtml = false) {
   res.setHeader(
     'Content-Security-Policy',
     isHtml
-      ? "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+      ? "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
       : "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
   );
 }

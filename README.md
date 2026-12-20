@@ -73,6 +73,20 @@ node services/docs-sync/src/index.mjs
 | `ARTCRAFT_GRIDCRAFT_ENABLED` | `false` | Feature flag for GridCraft WASM graduation |
 | `ARTCRAFT_DECKCRAFT_ENABLED` | `false` | Feature flag for DeckCraft WASM graduation |
 | `ARTCRAFT_PDFCRAFT_ENABLED` | `false` | Feature flag for PdfCraft WASM graduation |
+| `QUANTID_ISSUER` | `https://id.quantmail.in/oidc` | QuantID OIDC issuer (discovery + JWKS) |
+| `QUANTID_CLIENT_ID` | â€” (**required**) | Accepted JWT `aud` value(s), comma-separated; protected routes fail closed without it |
+| `QUANTID_ALLOWED_ALGS` | `ES256,RS256` | JWT algorithm allowlist intersected with IdP discovery |
+| `QUANTID_CLOCK_TOLERANCE_SEC` | `30` | Allowed clock skew for `exp`/`nbf`/`iat` |
+| `QUANTID_COOKIE_NAME` | â€” | Optional cookie fallback if an app session cookie is configured |
+
+### Authentication
+
+All `/v1/*` (including `/v1/engines`) and `/mcp` routes require a verified QuantID
+bearer JWT (`Authorization: Bearer <token>`). Identity (`tenantId`, `userId`, `groups`,
+`scopes`) is derived only from verified claims (`sub`, `email` domain or
+`tenant_id`/`org_id`, `groups`, `scope`). Raw `x-quant-*` identity headers are ignored.
+Missing or invalid tokens return `401 {"error":"unauthorized"}`. Public: `GET /healthz`,
+`GET /readyz`, and the static studio shell (`/`, `/styles.css`, `/app.mjs`).
 
 ## Port Allocation & Rollback
 

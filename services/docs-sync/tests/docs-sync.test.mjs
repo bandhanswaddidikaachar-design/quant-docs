@@ -8,22 +8,20 @@ import { fileURLToPath } from 'node:url';
 import { createDocsApp } from '../src/server.mjs';
 import { auditQuantDocs } from '../../../scripts/license-firewall.mjs';
 import { getGraduationMatrix } from '../src/engines.mjs';
+import { createTestAuth } from './auth-helper.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../../..');
+const testAuth = createTestAuth({ audience: 'quant-docs' });
 
 async function startTestApp(options = {}) {
-  const app = createDocsApp(options);
+  const app = createDocsApp({ ...options, auth: options.auth ?? testAuth.authOptions });
   await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
   const addr = app.server.address();
   const baseUrl = `http://127.0.0.1:${addr.port}`;
 
   async function req(method, urlPath, actor, body) {
-    const headers = { 'content-type': 'application/json' };
-    if (actor?.tenantId) headers['x-quant-tenant'] = actor.tenantId;
-    if (actor?.userId) headers['x-quant-user'] = actor.userId;
-    if (actor?.groups?.length) headers['x-quant-groups'] = actor.groups.join(',');
-    if (actor?.scopes?.length) headers['x-quant-scopes'] = actor.scopes.join(' ');
+    const headers = { 'content-type': 'application/json', ...testAuth.actorHeaders(actor) };
 
     const res = await fetch(`${baseUrl}${urlPath}`, {
       method,

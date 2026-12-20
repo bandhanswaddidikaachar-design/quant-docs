@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node services/docs-sync/src/index.mjs",
-    "test": "node --test services/docs-sync/tests/docs-sync.test.mjs",
+    "test": "node --test services/docs-sync/tests/docs-sync.test.mjs services/docs-sync/tests/quantid-auth.test.mjs",
     "firewall": "node scripts/license-firewall.mjs"
   }
 }

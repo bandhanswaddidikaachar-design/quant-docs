@@ -18,6 +18,7 @@ import { openDocsStore } from './store.mjs';
 import { DocsService } from './docs-service.mjs';
 import { createMcpHandler } from './mcp.mjs';
 import { getGraduationMatrix } from './engines.mjs';
+import { createQuantIdAuth, isAuthError } from './quantid-auth.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_WEB_DIR = resolve(__dirname, '../../../apps/web');
@@ -88,41 +89,29 @@ function readJson(req) {
   });
 }
 
-function parseActorFromHeaders(req) {
-  const tenantId = typeof req.headers['x-quant-tenant'] === 'string'
-    ? req.headers['x-quant-tenant'].trim()
-    : '';
-  const userId = typeof req.headers['x-quant-user'] === 'string'
-    ? req.headers['x-quant-user'].trim()
-    : '';
-  const groupsHeader = typeof req.headers['x-quant-groups'] === 'string'
-    ? req.headers['x-quant-groups']
-    : '';
-  const scopesHeader = typeof req.headers['x-quant-scopes'] === 'string'
-    ? req.headers['x-quant-scopes']
-    : '';
-
-  const groups = groupsHeader
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const scopes = scopesHeader
-    .split(/[,\s]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  return { tenantId, userId, groups, scopes };
+function safeDecodeSegment(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    throw Object.assign(new Error('Malformed path segment'), { status: 400, code: 'invalid_path' });
+  }
 }
 
 export function createDocsApp(options = {}) {
   const dbPath = options.dbPath || ':memory:';
   const db = openDocsStore(dbPath);
+  const env = options.env || process.env;
   const service = new DocsService(db, {
-    env: options.env || process.env,
+    env,
     autoCompactEvery: options.autoCompactEvery ?? 0,
   });
   const mcp = createMcpHandler(service);
   const webDir = options.webDir || DEFAULT_WEB_DIR;
+  const auth =
+    options.authenticator ??
+    (typeof options.auth?.authenticate === 'function'
+      ? options.auth
+      : createQuantIdAuth({ ...process.env, ...env }, options.auth || {}));
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
@@ -139,11 +128,7 @@ export function createDocsApp(options = {}) {
         });
       }
 
-      if (method === 'GET' && pathname === '/v1/engines') {
-        return sendJson(res, 200, getGraduationMatrix(service.env));
-      }
-
-      // Static studio preview (`apps/web/`)
+      // Static studio preview (`apps/web/`) — public shell assets only
       if (method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
         const file = join(webDir, 'index.html');
         if (existsSync(file)) return sendStatic(res, file, 'text/html; charset=utf-8');
@@ -157,7 +142,22 @@ export function createDocsApp(options = {}) {
         if (existsSync(file)) return sendStatic(res, file, 'application/javascript; charset=utf-8');
       }
 
-      const actor = parseActorFromHeaders(req);
+      // Every remaining route requires a verified QuantID bearer JWT.
+      // Raw x-quant-* identity headers are ignored and never trusted.
+      let actor;
+      try {
+        actor = await auth.authenticate(req);
+      } catch (err) {
+        if (isAuthError(err)) {
+          return sendJson(res, 401, { error: 'unauthorized' });
+        }
+        throw err;
+      }
+
+      // Engine graduation status (authenticated)
+      if (method === 'GET' && pathname === '/v1/engines') {
+        return sendJson(res, 200, getGraduationMatrix(service.env));
+      }
 
       // MCP endpoints (ADR-025)
       if (method === 'GET' && pathname === '/mcp/tools') {
@@ -203,7 +203,7 @@ export function createDocsApp(options = {}) {
       // /v1/docs/:id/* routes
       const matchDoc = /^\/v1\/docs\/([^/]+)(?:\/(.*))?$/.exec(pathname);
       if (matchDoc) {
-        const docId = decodeURIComponent(matchDoc[1]);
+        const docId = safeDecodeSegment(matchDoc[1]);
         const sub = matchDoc[2] || '';
 
         if (sub === '' && method === 'GET') {
@@ -243,8 +243,8 @@ export function createDocsApp(options = {}) {
           const acl = service.revokeAcl(
             actor,
             docId,
-            decodeURIComponent(aclDelMatch[1]),
-            decodeURIComponent(aclDelMatch[2]),
+            safeDecodeSegment(aclDelMatch[1]),
+            safeDecodeSegment(aclDelMatch[2]),
           );
           return sendJson(res, 200, { acl });
         }
@@ -259,7 +259,7 @@ export function createDocsApp(options = {}) {
         const replyMatch = /^comments\/([^/]+)\/replies$/.exec(sub);
         if (replyMatch && method === 'POST') {
           const body = await readJson(req);
-          const thread = service.replyCommentThread(actor, docId, decodeURIComponent(replyMatch[1]), body);
+          const thread = service.replyCommentThread(actor, docId, safeDecodeSegment(replyMatch[1]), body);
           return sendJson(res, 201, { thread });
         }
         const resolveMatch = /^comments\/([^/]+)\/(resolve|reopen)$/.exec(sub);
@@ -267,7 +267,7 @@ export function createDocsApp(options = {}) {
           const thread = service.resolveCommentThread(
             actor,
             docId,
-            decodeURIComponent(resolveMatch[1]),
+            safeDecodeSegment(resolveMatch[1]),
             resolveMatch[2] === 'resolve',
           );
           return sendJson(res, 200, { thread });

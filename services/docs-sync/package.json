@@ -10,6 +10,6 @@
   },
   "scripts": {
     "start": "node src/index.mjs",
-    "test": "node --test tests/docs-sync.test.mjs"
+    "test": "node --test tests/docs-sync.test.mjs tests/quantid-auth.test.mjs"
   }
 }
